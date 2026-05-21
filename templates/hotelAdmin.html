@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Гостиница · Панель администратора</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #f0f0f0;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+            color: #333;
+        }
+        .wireframe {
+            max-width: 1400px;
+            width: 100%;
+            background: #fff;
+            border: 1px solid #ccc;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem 1.5rem;
+            border-bottom: 1px solid #ccc;
+        }
+        .logo {
+            width: 50px; height: 50px;
+            background: #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .user-area {
+            flex: 1;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 1.25rem;
+        }
+        .user-badge, .support-number {
+            background: #eee;
+            border: 1px solid #ccc;
+            padding: 0.3rem 1rem;
+            font-size: 0.85rem;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .logout-btn {
+            padding: 0.4rem 1rem;
+            background: #fdd;
+            border: 1px solid #c00;
+            color: #c00;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .main-layout {
+            display: flex;
+            flex: 1;
+            min-height: 650px;
+        }
+        .sidebar {
+            width: 600px;
+            border-right: 1px solid #ccc;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .search-rooms {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            background: #f5f5f5;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 0.4rem 0.8rem;
+        }
+        .search-rooms input {
+            border: none; background: transparent; outline: none;
+            flex: 1; font-size: 0.9rem;
+        }
+        .room-list-container {
+            flex: 1;
+            display: flex;
+            gap: 0.25rem;
+            min-height: 0;
+        }
+        .room-scroll {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            padding-right: 0.25rem;
+        }
+        .room-list-item {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background: #fff;
+            transition: 0.15s;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .room-list-item:hover { border-color: #999; }
+        .room-summary {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.65rem;
+        }
+        .mini-photo {
+            width: 100px; height: 100px;
+            border: 1px solid #ccc;
+            background: #fafafa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #666;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .mini-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .mini-info { flex: 1; }
+        .mini-info .room-number { font-weight: bold; font-size: 1rem; }
+        .mini-info .room-price { font-size: 0.9rem; color: #555; }
+        .mini-info small { font-size: 0.75rem; color: #777; }
+        .expand-arrow {
+            position: absolute;
+            right: 10px; bottom: 10px;
+            width: 28px; height: 28px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            color: #333;
+            transition: transform 0.2s;
+        }
+        .room-details { display: none; padding: 0 0.65rem 0.65rem; }
+        .holder-card {
+            border: 1px solid #ddd;
+            background: #fafafa;
+            border-radius: 6px;
+            padding: 0.6rem 0.8rem;
+            font-size: 0.85rem;
+        }
+        .holder-card small { color: #666; }
+        .room-list-item.expanded .mini-photo { width: 130px; height: 130px; }
+        .room-list-item.expanded .room-details { display: block; }
+        .room-list-item.expanded .expand-arrow { transform: rotate(180deg); }
+        .scroll-arrows {
+            display: flex; flex-direction: column;
+            justify-content: space-between; align-items: center;
+            padding: 0.1rem 0;
+        }
+        .arrow-btn {
+            width: 26px; height: 36px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: #f5f5f5;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; font-weight: bold;
+            color: #333;
+            user-select: none;
+        }
+        .content {
+            flex: 1;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            background: #fafafa;
+        }
+        .selected-header {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        .services-panel {
+            flex: 1;
+            display: flex;
+            gap: 0.75rem;
+            min-height: 0;
+        }
+        .services-catalog {
+            width: 280px;
+            border: 1px solid #ccc;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            border-radius: 6px;
+        }
+        .services-search {
+            padding: 0.5rem;
+            border-bottom: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: #f5f5f5;
+        }
+        .services-search input {
+            border: none; background: transparent; outline: none;
+            flex: 1; font-size: 0.85rem;
+        }
+        .services-list {
+            flex: 1; overflow-y: auto;
+            padding: 0.5rem;
+            display: flex; flex-direction: column; gap: 0.4rem;
+        }
+        .service-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #eee;
+            background: #fff;
+            border-radius: 5px;
+            padding: 0.5rem 0.6rem;
+            font-size: 0.85rem;
+        }
+        .service-item button {
+            background: #e6f0ff;
+            border: 1px solid #9cf;
+            color: #0055aa;
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+        .service-item button:hover { background: #d0e4ff; }
+        .assignment-block {
+            flex: 1;
+            border: 1px solid #ccc;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            border-radius: 6px;
+        }
+        .staff-detail {
+            display: flex;
+            gap: 0.8rem;
+            padding: 0.75rem;
+            border-bottom: 1px solid #ccc;
+            align-items: center;
+        }
+        .staff-photo {
+            width: 80px; height: 80px;
+            background: #eee;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #666;
+            overflow: hidden;
+        }
+        .staff-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .staff-info { font-size: 0.9rem; }
+        .staff-info strong { font-size: 0.95rem; }
+        .staff-info span { color: #555; }
+        .assigned-services {
+            flex: 1;
+            padding: 0.75rem;
+            overflow-y: auto;
+            font-size: 0.85rem;
+        }
+        .booking-entry, .order-entry {
+            border-bottom: 1px solid #eee;
+            padding: 0.4rem 0;
+        }
+        .booking-entry:last-child, .order-entry:last-child { border-bottom: none; }
+        .booking-form, .service-form {
+            margin-top: 0.5rem;
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            background: #f9f9f9;
+            border-radius: 6px;
+            display: none;
+        }
+        .booking-form.active, .service-form.active { display: block; }
+        .form-group {
+            margin-bottom: 0.5rem;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 0.2rem;
+            color: #333;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.35rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+        .form-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .btn {
+            padding: 0.35rem 0.8rem;
+            border: 1px solid #ccc;
+            background: #f0f0f0;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .btn-primary {
+            background: #0055aa;
+            color: #fff;
+            border-color: #004488;
+        }
+        .btn-primary:hover { background: #003d80; }
+        @media (max-width: 1300px) {
+            .sidebar { width: 500px; }
+            .services-catalog { width: 240px; }
+        }
+    </style>
+</head>
+<body>
+<div class="wireframe">
+    <header class="header">
+        <div class="logo">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="50" height="50">
+                <rect width="64" height="64" rx="12" fill="#f8f9fa"/>
+                <polygon points="32,6 4,30 12,30 12,58 52,58 52,30 60,30" fill="#2c3e50" stroke="#1a252f" stroke-width="2"/>
+                <rect x="12" y="30" width="40" height="28" fill="#34495e" stroke="#1a252f" stroke-width="2"/>
+                <rect x="26" y="44" width="12" height="14" fill="#ecf0f1" stroke="#1a252f" stroke-width="2"/>
+                <circle cx="34" cy="51" r="1.5" fill="#1a252f"/>
+                <rect x="18" y="36" width="8" height="8" fill="#ecf0f1" stroke="#1a252f" stroke-width="2"/>
+                <line x1="22" y1="36" x2="22" y2="44" stroke="#1a252f" stroke-width="1.5"/>
+                <line x1="18" y1="40" x2="26" y2="40" stroke="#1a252f" stroke-width="1.5"/>
+                <rect x="38" y="36" width="8" height="8" fill="#ecf0f1" stroke="#1a252f" stroke-width="2"/>
+                <line x1="42" y1="36" x2="42" y2="44" stroke="#1a252f" stroke-width="1.5"/>
+                <line x1="38" y1="40" x2="46" y2="40" stroke="#1a252f" stroke-width="1.5"/>
+            </svg>
+        </div>
+        <div class="user-area">
+            <div class="user-badge">{{ request.user.username|default:"Администратор" }}</div>
+            <div class="support-number">+7 (800) 123-45-67</div>
+        </div>
+        <div class="logout-btn" onclick="location.href='/'">Выход</div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar">
+            <div class="search-rooms">
+                <span>Поиск</span>
+                <input type="text" id="roomSearch" placeholder="Номер, категория, статус...">
+            </div>
+
+            <div class="room-list-container">
+                <div class="room-scroll" id="roomList">
+                    {% for room in rooms %}
+                    <div class="room-list-item" data-room-id="{{ room.room_id }}"
+                         data-room-number="{{ room.room_number }}"
+                         data-category="{{ room.category }}"
+                         data-status="{{ room.status }}"
+                         data-guest="{% if room.active_guest_full_name %}{{ room.active_guest_full_name }}{% else %}Свободен{% endif %}">
+                        <div class="room-summary">
+                            <div class="mini-photo">
+                                {% if room.photo %}
+                                <img src="{{ room.photo }}" alt="Фото {{ room.room_number }}">
+                                {% else %}
+                                Фото
+                                {% endif %}
+                            </div>
+                            <div class="mini-info">
+                                <div class="room-number">Номер {{ room.room_number }}</div>
+                                <div class="room-price">{{ room.price_per_night }} руб/ночь</div>
+                                <small>{{ room.category }} &middot; {{ room.status }}</small>
+                            </div>
+                        </div>
+                        <div class="expand-arrow">▼</div>
+                        <div class="room-details">
+                            <div class="holder-card">
+                                {% if room.active_guest_full_name %}
+                                <strong>Держатель:</strong> {{ room.active_guest_full_name }}<br>
+                                <small>тел.: {{ room.active_guest_phone }} | почта: {{ room.active_guest_email }}</small>
+                                {% else %}
+                                <em>Номер свободен</em>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p>Нет номеров</p>
+                    {% endfor %}
+                </div>
+                <div class="scroll-arrows">
+                    <div class="arrow-btn">▲</div>
+                    <div class="arrow-btn">▼</div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="selected-header" id="selectedRoomHeader">
+                Выберите номер для просмотра услуг и бронирований
+            </div>
+
+            <div class="services-panel">
+                <div class="services-catalog">
+                    <div class="services-search">
+                        <span>Поиск</span>
+                        <input type="text" id="serviceSearch" placeholder="Название услуги...">
+                    </div>
+                    <div class="services-list" id="servicesList">
+                        {% for service in all_services %}
+                        <div class="service-item" data-service-id="{{ service.service_id }}" data-service-name="{{ service.name|lower }}">
+                            <span>{{ service.name }}</span>
+                            <strong>{{ service.base_price }} руб</strong>
+                            <button class="order-service-btn" style="display:none;">Заказать</button>
+                        </div>
+                        {% empty %}
+                        <p>Услуг пока нет</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="assignment-block">
+                    <div class="staff-detail">
+                        <div class="staff-photo" id="responsiblePhoto">-</div>
+                        <div class="staff-info">
+                            <strong>Ответственный за номер</strong>
+                            <span id="responsibleInfo">не назначен</span>
+                        </div>
+                    </div>
+                    <div class="assigned-services" id="assignedServicesBlock">
+                        Здесь отобразится история бронирований и услуг
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    const bookingsData = {{ bookings_json|safe }};
+    const serviceOrdersData = {{ service_orders_json|safe }};
+    const guestsList = {{ guests_json|safe }};
+
+    const roomList = document.getElementById('roomList');
+    const roomSearch = document.getElementById('roomSearch');
+    const servicesList = document.getElementById('servicesList');
+    const serviceSearch = document.getElementById('serviceSearch');
+    const selectedHeader = document.getElementById('selectedRoomHeader');
+    const responsibleInfo = document.getElementById('responsibleInfo');
+    const responsiblePhoto = document.getElementById('responsiblePhoto');
+    const assignedBlock = document.getElementById('assignedServicesBlock');
+
+    let currentRoomId = null;
+    let currentRoomStatus = null;
+    let currentRoomNumber = '';
+
+    roomSearch.addEventListener('input', function() {
+        const q = this.value.toLowerCase().trim();
+        roomList.querySelectorAll('.room-list-item').forEach(item => {
+            const num = item.dataset.roomNumber.toLowerCase();
+            const cat = item.dataset.category.toLowerCase();
+            const st = item.dataset.status.toLowerCase();
+            const guest = item.dataset.guest.toLowerCase();
+            item.style.display = (num.includes(q) || cat.includes(q) || st.includes(q) || guest.includes(q)) ? '' : 'none';
+        });
+    });
+
+    serviceSearch.addEventListener('input', function() {
+        const q = this.value.toLowerCase().trim();
+        servicesList.querySelectorAll('.service-item').forEach(item => {
+            item.style.display = item.dataset.serviceName.includes(q) ? '' : 'none';
+        });
+    });
+
+    roomList.addEventListener('click', function(e) {
+        const item = e.target.closest('.room-list-item');
+        if (!item) return;
+        roomList.querySelectorAll('.room-list-item').forEach(el => {
+            if (el !== item) el.classList.remove('expanded');
+        });
+        if (item.classList.contains('expanded')) {
+            item.classList.remove('expanded');
+            currentRoomId = null;
+            resetRightPanel();
+        } else {
+            item.classList.add('expanded');
+            currentRoomId = parseInt(item.dataset.roomId);
+            currentRoomNumber = item.dataset.roomNumber;
+            currentRoomStatus = item.dataset.status;
+            updateRightPanel(currentRoomId, currentRoomNumber, item.dataset.guest);
+        }
+    });
+
+    function resetRightPanel() {
+        selectedHeader.textContent = 'Выберите номер для просмотра услуг и бронирований';
+        responsibleInfo.textContent = 'не назначен';
+        responsiblePhoto.innerHTML = '-';
+        assignedBlock.innerHTML = 'Здесь отобразится история бронирований и услуг';
+        document.querySelectorAll('.order-service-btn').forEach(btn => btn.style.display = 'none');
+        removeBookingForm();
+        removeServiceForm();
+    }
+
+    function updateRightPanel(roomId, roomNumber, guestName) {
+        selectedHeader.textContent = 'Номер ' + roomNumber + ' — гость: ' + guestName;
+        const roomBookings = bookingsData.filter(b => b.room_id === roomId);
+        const roomOrders = serviceOrdersData.filter(o => o.room_id === roomId);
+        if (roomOrders.length > 0) {
+            const last = roomOrders[roomOrders.length-1];
+            responsibleInfo.textContent = last.responsible;
+            responsiblePhoto.innerHTML = last.responsible_photo ? '<img src="'+last.responsible_photo+'" alt="фото">' : '-';
+        } else {
+            responsibleInfo.textContent = 'нет услуг';
+            responsiblePhoto.innerHTML = '-';
+        }
+        let html = '<h4>Бронирования:</h4>';
+        if (roomBookings.length === 0) html += '<p>Нет бронирований</p>';
+        else {
+            roomBookings.forEach(b => {
+                html += '<div class="booking-entry">' + b.check_in + ' - ' + b.check_out + ' | ' + b.guest_name +
+                        '<br>Статус: ' + b.status + ' | Стоимость: ' + b.cost + ' руб</div>';
+            });
+        }
+        html += '<h4 style="margin-top:1rem;">Заказы услуг:</h4>';
+        if (roomOrders.length === 0) html += '<p>Услуг не заказано</p>';
+        else {
+            roomOrders.forEach(o => {
+                html += '<div class="order-entry">' + o.service_name + ' (x' + o.quantity + ') — ' + o.total_price + ' руб' +
+                        '<br>Дата: ' + o.order_date + ' | Статус: ' + o.status + ' | Отв.: ' + o.responsible + '</div>';
+            });
+        }
+        assignedBlock.innerHTML = html;
+        document.querySelectorAll('.order-service-btn').forEach(btn => {
+            btn.style.display = (currentRoomStatus === 'occupied' || currentRoomStatus === 'booked') ? '' : 'none';
+        });
+        if (currentRoomStatus === 'available' || currentRoomStatus === 'cleaning') {
+            showBookingForm(roomId);
+        } else {
+            removeBookingForm();
+        }
+    }
+
+    function showBookingForm(roomId) {
+        removeBookingForm();
+        const formDiv = document.createElement('div');
+        formDiv.className = 'booking-form active';
+        formDiv.innerHTML = `
+            <div class="form-group">
+                <label>Гость</label>
+                <select id="guestSelect">
+                    <option value="">-- выберите --</option>
+                    ${guestsList.map(g => `<option value="${g.id}">${g.name}</option>`).join('')}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Дата заезда</label>
+                <input type="date" id="bookingCheckIn">
+            </div>
+            <div class="form-group">
+                <label>Дата выезда</label>
+                <input type="date" id="bookingCheckOut">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="submitBookingBtn">Забронировать</button>
+                <button class="btn" id="cancelBookingBtn">Отмена</button>
+            </div>
+        `;
+        assignedBlock.parentNode.insertBefore(formDiv, assignedBlock.nextSibling);
+        document.getElementById('submitBookingBtn').addEventListener('click', function() {
+            const guestId = document.getElementById('guestSelect').value;
+            const checkIn = document.getElementById('bookingCheckIn').value;
+            const checkOut = document.getElementById('bookingCheckOut').value;
+            if (!guestId || !checkIn || !checkOut) { alert('Заполните все поля'); return; }
+            if (checkOut <= checkIn) { alert('Дата выезда должна быть позже даты заезда'); return; }
+            fetch('', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': '{{ csrf_token }}'},
+                body: 'action=book&room_id='+roomId+'&guest_id='+guestId+'&check_in='+checkIn+'&check_out='+checkOut
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Номер забронирован');
+                    location.reload();
+                } else {
+                    alert('Ошибка: ' + (data.error || ''));
+                }
+            });
+        });
+        document.getElementById('cancelBookingBtn').addEventListener('click', removeBookingForm);
+    }
+
+    function removeBookingForm() {
+        const old = document.querySelector('.booking-form');
+        if (old) old.remove();
+    }
+
+    function removeServiceForm() {
+        const old = document.querySelector('.service-form');
+        if (old) old.remove();
+    }
+
+    servicesList.addEventListener('click', function(e) {
+        if (e.target.classList.contains('order-service-btn')) {
+            const serviceItem = e.target.closest('.service-item');
+            const serviceId = serviceItem.dataset.serviceId;
+            const serviceName = serviceItem.querySelector('span').textContent;
+            if (!currentRoomId) { alert('Сначала выберите номер'); return; }
+            showServiceOrderForm(currentRoomId, serviceId, serviceName);
+        }
+    });
+
+    function showServiceOrderForm(roomId, serviceId, serviceName) {
+    removeServiceForm();
+        const activeBooking = bookingsData.find(b => b.room_id === roomId && (b.status === 'checked_in' || b.status === 'booked'));
+        if (!activeBooking) { alert('Нет активного бронирования для заказа услуги'); return; }
+        const formDiv = document.createElement('div');
+        formDiv.className = 'service-form active';
+        formDiv.innerHTML = `
+            <div class="form-group">
+                <label>Услуга</label>
+                <input type="text" value="${serviceName}" disabled>
+            </div>
+            <div class="form-group">
+                <label>Ответственный (ФИО)</label>
+                <input type="text" id="responsibleName" placeholder="Введите ФИО сотрудника">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="submitOrderBtn">Заказать</button>
+                <button class="btn" id="cancelOrderBtn">Отмена</button>
+            </div>
+        `;
+        assignedBlock.parentNode.insertBefore(formDiv, assignedBlock.nextSibling);
+        document.getElementById('submitOrderBtn').addEventListener('click', function() {
+            const responsible = document.getElementById('responsibleName').value.trim();
+            if (!responsible) { alert('Укажите ответственного'); return; }
+            fetch('', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': '{{ csrf_token }}'},
+                body: 'action=order_service&booking_id='+activeBooking.booking_id+'&service_id='+serviceId+'&responsible='+encodeURIComponent(responsible)
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Услуга заказана');
+                    location.reload();
+                } else {
+                    alert('Ошибка: ' + (data.error || ''));
+                }
+            });
+        });
+        document.getElementById('cancelOrderBtn').addEventListener('click', removeServiceForm);
+    }
+</script>
+</body>
+</html>
